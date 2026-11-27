@@ -207,6 +207,17 @@ class TestMalformedJsonBody:
 
         assert response.json()['error']['code'] == -32700
 
+    def test_deeply_nested_body_is_a_parse_error(self, client, caplog):
+        response = client.post(
+            '/',
+            content=b'{"jsonrpc": "2.0", "id": 1, "method": "GetTask", '
+            b'"params": ' + b'[' * 100_000 + b']' * 100_000 + b'}',
+            headers={'Content-Type': 'application/json'},
+        )
+
+        assert response.json()['error']['code'] == -32700
+        assert not any(record.levelname == 'ERROR' for record in caplog.records)
+
     def test_reported_through_logging_not_stderr(self, client, capsys, caplog):
         response = client.post(
             '/',
